@@ -1,0 +1,11 @@
+const T=require('./mktest.js')(__dirname);const {ctx}=T;
+T.near('wilson for 100 of 100',ctx.wilsonLower(100,100),0.96301,1e-4);T.eq('wilson with no data',ctx.wilsonLower(0,0),0);T.truthy('wilson is below the raw rate',ctx.wilsonLower(90,100)<0.9);T.truthy('more data tightens the bound',ctx.wilsonLower(990,1000)>ctx.wilsonLower(99,100));T.near('wilson for 0 of 10',ctx.wilsonLower(0,10),0,1e-9);
+T.eq('runs for 99.9',ctx.runsNeeded(0.999),2995);T.eq('runs for 95',ctx.runsNeeded(0.95),59);T.truthy('runs for 99.99 is about thirty thousand',Math.abs(ctx.runsNeeded(0.9999)-29958)<5);
+const d=ctx.parse(ctx.SAMPLE_INPUTS[0]);T.eq('thirty rows',d.rows.length,30);T.eq('header skipped',d.rows[0].c,'refund-policy');T.eq('pass words',ctx.parse('a,1,PASS\na,2,yes\na,3,1\na,4,fail').rows.map(r=>r.pass),[true,true,true,false]);T.eq('bad row',ctx.parse('case,run,pass\nonlyone').bad,1);
+const a=ctx.analyse(d.rows);T.eq('totals',[a.n,a.k],[30,17]);T.near('rate',a.rate,17/30,1e-9);T.eq('case kinds',a.cases.map(c=>c.kind),['stable','flaky','always failing']);
+const out=ctx.run(ctx.SAMPLE_INPUTS);T.eq('four stats',out.stats.length,4);T.eq('pass rate shown',out.stats[1][1],'56.67%');T.eq('not supported',out.stats[3][1],'not supported');T.eq('first item is high',out.items[0].sev,'high');T.truthy('needed runs stated',out.items[0].text.indexOf('2995')>-1);T.eq('three items',out.items.length,3);T.truthy('flaky named with counts',out.items[2].title.indexOf('order-lookup (7/10)')>-1);
+let big=['case,run,pass'];for(let i=0;i<4000;i++)big.push('x,'+i+',pass');
+const ok=ctx.run([big.join('\n'),'99.9']);T.eq('four thousand clean runs support 99.9',ok.stats[3][1],'supported');T.eq('ok severity',ok.items[0].sev,'ok');
+T.eq('bad target falls back to 99.9',ctx.run([ctx.SAMPLE_INPUTS[0],'abc']).stats[3][0],'verdict at 99.9%');
+T.truthy('empty',ctx.run(['','99']).error.indexOf('case')>-1);
+T.done();
